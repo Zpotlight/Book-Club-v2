@@ -1,6 +1,8 @@
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import Database from "better-sqlite3";
 import { eq, and, desc, asc } from "drizzle-orm";
+import { mkdirSync, existsSync } from "node:fs";
+import { dirname } from "node:path";
 import {
   members,
   books,
@@ -17,6 +19,20 @@ import {
 } from "@shared/schema";
 
 const dbPath = process.env.DATABASE_PATH || "data.db";
+
+// Ensure parent directory exists before opening the database.
+// This handles the case where DATABASE_PATH points to a mounted volume
+// like /data/bookclub.db on first run when /data is empty.
+const dbDir = dirname(dbPath);
+if (dbDir && dbDir !== "." && !existsSync(dbDir)) {
+  try {
+    mkdirSync(dbDir, { recursive: true });
+  } catch (err) {
+    console.error(`Failed to create database directory ${dbDir}:`, err);
+  }
+}
+
+console.log(`[storage] Opening database at: ${dbPath}`);
 const sqlite = new Database(dbPath);
 sqlite.pragma("journal_mode = WAL");
 sqlite.pragma("foreign_keys = ON");
